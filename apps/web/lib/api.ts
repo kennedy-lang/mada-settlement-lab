@@ -21,7 +21,7 @@ function messageOf(detail: unknown): string {
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`/api/msl/${path}`, { ...init, cache: "no-store" });
   if (res.status === 401) {
-    if (typeof window !== "undefined") window.location.href = "/login";
+    if (typeof window !== "undefined") window.location.replace("/login");
     throw new ApiError(401, "Session expirée");
   }
   const data = await res.json().catch(() => null);

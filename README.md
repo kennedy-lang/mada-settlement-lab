@@ -33,3 +33,13 @@ declarations financieres **synthetiques**.
 Les actions sensibles (connexion, dépôt, validation, consolidation, administration, accès refusé)
 produisent un événement chaîné par HMAC-SHA256. Vérification : `python -m apps.api.audit_cli verify`
 (signale l'index de rupture). Limites et choix : voir `docs/adr/0002-audit-hash-chain.md`.
+
+## Frontend (Next.js + TypeScript + Tailwind CSS)
+
+    cd apps/web
+    cp .env.example .env.local
+    npm install
+    npm run dev          # http://localhost:3000
+
+Le jeton JWT est conservé dans un cookie `httpOnly` et l'API n'est appelée que par le serveur
+Next.js (proxy à liste blanche, contrôle de l'origine).
