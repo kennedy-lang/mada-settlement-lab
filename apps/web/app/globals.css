@@ -1,3 +1,125 @@
 @import "tailwindcss";
 
-html { color-scheme: light; }
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Jetons de couleur : le mode sombre ne change que ces valeurs. */
+:root {
+  --page: #f1f5f9;
+  --card: #ffffff;
+  --soft: #f1f5f9;
+  --line: #e2e8f0;
+  --fg: #0f172a;
+  --muted: #475569;
+  --brand: #1d4ed8;
+  --brand-solid: #1d4ed8;
+  --brand-hover: #1e40af;
+  --on-brand: #ffffff;
+  --ok: #047857;
+  --ok-bg: #d1fae5;
+  --bad: #b91c1c;
+  --bad-bg: #fee2e2;
+  --info: #1d4ed8;
+  --info-bg: #dbeafe;
+  --done: #0f766e;
+  --done-bg: #ccfbf1;
+  --idle: #334155;
+  --idle-bg: #e2e8f0;
+  color-scheme: light;
+}
+
+.dark {
+  --page: #0b1220;
+  --card: #111a2e;
+  --soft: #18233d;
+  --line: #27344f;
+  --fg: #e5e7eb;
+  --muted: #a3aec2;
+  --brand: #93c5fd;
+  --brand-solid: #2563eb;
+  --brand-hover: #1d4ed8;
+  --on-brand: #ffffff;
+  --ok: #6ee7b7;
+  --ok-bg: #052e24;
+  --bad: #fca5a5;
+  --bad-bg: #3b1417;
+  --info: #93c5fd;
+  --info-bg: #172554;
+  --done: #5eead4;
+  --done-bg: #042f2e;
+  --idle: #cbd5e1;
+  --idle-bg: #27344f;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-solid: var(--brand-solid);
+  --color-brand-hover: var(--brand-hover);
+  --color-on-brand: var(--on-brand);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-bad: var(--bad);
+  --color-bad-bg: var(--bad-bg);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-done: var(--done);
+  --color-done-bg: var(--done-bg);
+  --color-idle: var(--idle);
+  --color-idle-bg: var(--idle-bg);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--page);
+    color: var(--fg);
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-line bg-card shadow-sm;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-card px-3 py-2 text-sm font-medium text-fg transition-colors hover:bg-soft disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-transparent bg-brand-solid text-on-brand hover:bg-brand-hover;
+  }
+  .btn-icon {
+    @apply inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-card text-fg transition-colors hover:bg-soft;
+  }
+  .field {
+    @apply w-full rounded-lg border border-line bg-card px-3 py-2 text-sm text-fg placeholder:text-muted;
+  }
+  .th {
+    @apply px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted;
+  }
+  .td {
+    @apply px-4 py-2 align-top;
+  }
+  .link {
+    @apply text-brand underline-offset-2 hover:underline;
+  }
+}

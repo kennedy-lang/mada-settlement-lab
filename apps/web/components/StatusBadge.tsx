@@ -1,17 +1,22 @@
+"use client";
+
+import { useI18n } from "./AppProviders";
+
 const STYLES: Record<string, string> = {
-  RECU: "bg-slate-100 text-slate-700",
-  EN_VALIDATION: "bg-blue-100 text-blue-800",
-  ACCEPTE: "bg-emerald-100 text-emerald-800",
-  REJETE: "bg-red-100 text-red-800",
-  CONSOLIDE: "bg-teal-100 text-teal-800",
+  RECU: "bg-idle-bg text-idle",
+  EN_VALIDATION: "bg-info-bg text-info",
+  ACCEPTE: "bg-ok-bg text-ok",
+  REJETE: "bg-bad-bg text-bad",
+  CONSOLIDE: "bg-done-bg text-done",
 };
 
 export default function StatusBadge({ status }: { status: string }) {
+  const { tOpt } = useI18n();
   return (
     <span
-      className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${STYLES[status] ?? "bg-slate-100 text-slate-700"}`}
+      className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${STYLES[status] ?? "bg-idle-bg text-idle"}`}
     >
-      {status}
+      {tOpt(`status.${status}`) ?? status}
     </span>
   );
 }

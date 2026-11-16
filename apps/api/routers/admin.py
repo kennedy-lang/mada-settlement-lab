@@ -80,3 +80,19 @@ def create_user(
         },
     )
     return {"id": user.id, "email": user.email, "role": user.role, "organization_id": user.organization_id}
+
+
+@router.get("/users")
+def list_users(
+    db: Session = Depends(get_db),
+    _admin: User = Depends(require_role("admin")),
+):
+    """Liste des utilisateurs. Ne renvoie jamais le hash du mot de passe."""
+    rows = db.scalars(select(User).order_by(User.created_at.desc()).limit(200)).all()
+    return [
+        {
+            "id": u.id, "email": u.email, "full_name": u.full_name, "role": u.role,
+            "active": u.active, "organization_id": u.organization_id, "created_at": u.created_at,
+        }
+        for u in rows
+    ]

@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useI18n } from "@/components/AppProviders";
 import StatusBadge from "@/components/StatusBadge";
 import UploadBox from "@/components/UploadBox";
 import { useUser } from "@/components/UserContext";
+import { Alert, Loading, PageHeader } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { fmtDate } from "@/lib/format";
 import type { Submission } from "@/lib/types";
@@ -13,6 +15,7 @@ const STATUSES = ["", "RECU", "EN_VALIDATION", "ACCEPTE", "REJETE", "CONSOLIDE"]
 
 export default function SubmissionsPage() {
   const user = useUser();
+  const { t, tOpt, lang } = useI18n();
   const [items, setItems] = useState<Submission[] | null>(null);
   const [filter, setFilter] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
@@ -30,7 +33,7 @@ export default function SubmissionsPage() {
           setError(null);
         }
       } catch (e) {
-        if (!cancelled) setError(e instanceof ApiError ? e.message : "Chargement impossible");
+        if (!cancelled) setError(e instanceof ApiError ? e.message : "");
       }
     })();
     return () => {
@@ -40,56 +43,56 @@ export default function SubmissionsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold">Dépôts</h1>
+      <PageHeader title={t("sub.title")} />
 
       {user.role === "declarant" && <UploadBox onDone={() => setReloadKey((k) => k + 1)} />}
 
-      <section className="rounded-lg border border-slate-200 bg-white">
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+      <section className="card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
           <h2 className="text-base font-semibold">
-            {user.role === "declarant" ? "Mes dépôts" : "Tous les dépôts"}
+            {user.role === "declarant" ? t("sub.mine") : t("sub.all")}
           </h2>
           <label className="flex items-center gap-2 text-sm">
-            Statut
-            <select
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              className="rounded border border-slate-300 px-2 py-1 text-sm"
-            >
+            {t("common.status")}
+            <select value={filter} onChange={(e) => setFilter(e.target.value)} className="field w-auto py-1">
               {STATUSES.map((s) => (
-                <option key={s} value={s}>{s === "" ? "Tous" : s}</option>
+                <option key={s} value={s}>
+                  {s === "" ? t("common.all") : (tOpt(`status.${s}`) ?? s)}
+                </option>
               ))}
             </select>
           </label>
         </div>
 
-        {error && (
-          <p role="alert" className="m-4 rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+        {error !== null && (
+          <div className="m-4">
+            <Alert kind="error">{error || t("err.load")}</Alert>
+          </div>
         )}
-        {items === null && !error && <p className="p-4 text-sm text-slate-500">Chargement...</p>}
-        {items !== null && items.length === 0 && (
-          <p className="p-4 text-sm text-slate-500">Aucun dépôt.</p>
-        )}
+        {items === null && error === null && <Loading />}
+        {items !== null && items.length === 0 && <p className="p-4 text-sm text-muted">{t("sub.empty")}</p>}
         {items !== null && items.length > 0 && (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+            <table className="w-full min-w-[32rem] text-sm">
+              <thead className="bg-soft">
                 <tr>
-                  <th className="px-4 py-2">Fichier</th>
-                  <th className="px-4 py-2">Statut</th>
-                  <th className="px-4 py-2">Reçu le</th>
-                  <th className="px-4 py-2" />
+                  <th className="th">{t("common.file")}</th>
+                  <th className="th">{t("common.status")}</th>
+                  <th className="th">{t("sub.received")}</th>
+                  <th className="th" />
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-line">
                 {items.map((s) => (
-                  <tr key={s.id} className="border-t border-slate-100">
-                    <td className="px-4 py-2">{s.filename}</td>
-                    <td className="px-4 py-2"><StatusBadge status={s.status} /></td>
-                    <td className="px-4 py-2 text-slate-600">{fmtDate(s.received_at)}</td>
-                    <td className="px-4 py-2 text-right">
-                      <Link href={`/submissions/${s.id}`} className="text-blue-700 hover:underline">
-                        Détail
+                  <tr key={s.id}>
+                    <td className="td break-all">{s.filename}</td>
+                    <td className="td">
+                      <StatusBadge status={s.status} />
+                    </td>
+                    <td className="td whitespace-nowrap text-muted">{fmtDate(s.received_at, lang)}</td>
+                    <td className="td text-right">
+                      <Link href={`/submissions/${s.id}`} className="link">
+                        {t("common.details")}
                       </Link>
                     </td>
                   </tr>
