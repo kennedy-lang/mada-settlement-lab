@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import Footer from "@/components/Footer";
 import NavBar from "@/components/NavBar";
 import { UserProvider, type CurrentUser } from "@/components/UserContext";
 import { API_URL, COOKIE_NAME } from "@/lib/server";
@@ -26,8 +27,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!user) redirect("/login");
   return (
     <UserProvider user={user}>
-      <NavBar />
-      <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
+      <div className="flex min-h-screen flex-col">
+        <NavBar />
+        <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">
+          {children}
+        </main>
+        <Footer />
+      </div>
     </UserProvider>
   );
 }
