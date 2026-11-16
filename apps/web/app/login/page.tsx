@@ -2,9 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useI18n } from "@/components/AppProviders";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
+import Logo from "@/components/Logo";
+import ThemeToggle from "@/components/ThemeToggle";
+import { Alert, Field } from "@/components/ui";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -20,65 +26,65 @@ export default function LoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
-      const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(typeof data?.detail === "string" ? data.detail : "Connexion impossible");
+        setError(
+          res.status === 401 ? t("login.invalid") : res.status === 403 ? t("login.disabled") : t("login.unreachable"),
+        );
         return;
       }
-      router.replace("/submissions");
+      router.replace("/dashboard");
       router.refresh();
     } catch {
-      setError("Serveur injoignable");
+      setError(t("login.unreachable"));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-4">
-      <h1 className="text-xl font-semibold">Mada Settlement Lab</h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Contrôle qualité, traçabilité et audit des données financières.
-      </p>
-      <form onSubmit={onSubmit} className="mt-6 space-y-4 rounded-lg border border-slate-200 bg-white p-5">
+    <main className="relative mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-12">
+      <div className="absolute right-4 top-4 flex items-center gap-2">
+        <LanguageSwitcher />
+        <ThemeToggle />
+      </div>
+
+      <div className="flex items-center gap-3">
+        <Logo className="h-10 w-10" />
         <div>
-          <label htmlFor="email" className="block text-sm font-medium">Email</label>
+          <h1 className="text-xl font-semibold">{t("app.name")}</h1>
+          <p className="text-sm text-muted">{t("app.tagline")}</p>
+        </div>
+      </div>
+
+      <form onSubmit={onSubmit} className="card mt-8 space-y-4 p-6">
+        <h2 className="text-lg font-semibold">{t("login.title")}</h2>
+        <Field label={t("login.email")}>
           <input
-            id="email"
             type="email"
             required
             autoComplete="username"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
+            className="field"
           />
-        </div>
-        <div>
-          <label htmlFor="password" className="block text-sm font-medium">Mot de passe</label>
+        </Field>
+        <Field label={t("login.password")}>
           <input
-            id="password"
             type="password"
             required
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm"
+            className="field"
           />
-        </div>
-        {error && (
-          <p role="alert" className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
-        )}
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full rounded bg-blue-700 px-3 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-60"
-        >
-          {busy ? "Connexion..." : "Se connecter"}
+        </Field>
+        {error && <Alert kind="error">{error}</Alert>}
+        <button type="submit" disabled={busy} className="btn btn-primary w-full">
+          {busy ? t("login.busy") : t("login.submit")}
         </button>
       </form>
-      <p className="mt-4 text-xs text-slate-500">
-        Projet académique indépendant. Toutes les données sont fictives.
-      </p>
+
+      <p className="mt-6 text-center text-xs text-muted">{t("app.disclaimer")}</p>
     </main>
   );
 }
