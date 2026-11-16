@@ -41,3 +41,43 @@ export type UploadResult = {
   errors_preview: ValidationErrorRow[];
   records_consolidated: number;
 };
+
+export type Overview = {
+  scope: string;
+  by_status: Record<string, number>;
+  total: number;
+  rejection_rate_pct: number | null;
+  records_total: number;
+  top_rules: { rule_code: string; count: number }[];
+};
+
+export type RecordRow = {
+  submission_id: string;
+  organization_id: string;
+  row_number: number;
+  period: string;
+  indicator_code: string;
+  amount: string;
+  currency: string;
+};
+
+export type SummaryRow = {
+  period: string;
+  indicator_code: string;
+  currency: string;
+  lines: number;
+  total: string | null;
+  average: string;
+};
+
+export type Org = { id: string; code: string; name: string; status: string };
+
+export type AdminUser = {
+  id: string;
+  email: string;
+  full_name: string;
+  role: string;
+  active: boolean;
+  organization_id: string | null;
+  created_at: string;
+};
