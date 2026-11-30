@@ -81,3 +81,28 @@ export type AdminUser = {
   organization_id: string | null;
   created_at: string;
 };
+
+export type AuditEvent = {
+  seq: number;
+  timestamp: string;
+  actor_id: string | null;
+  action: string;
+  resource_type: string;
+  resource_id: string | null;
+  outcome: string;
+  payload: unknown;
+  event_hash: string;
+};
+
+export type Head = { seq: number; event_hash: string; timestamp?: string };
+
+export type VerifyResult = {
+  ok: boolean;
+  count: number;
+  break_seq: number | null;
+  reason: string | null;
+  detail: string | null;
+  head_seq: number;
+  head_hash: string;
+  duration_s: number;
+};
