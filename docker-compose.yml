@@ -64,6 +64,22 @@ services:
       - msl_miniodata:/data
     
 # N'oublie pas d'ajouter le volume en bas du fichier !
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: ../../infra/docker/web.Dockerfile
+    container_name: msl-web
+    restart: unless-stopped
+    environment:
+      - API_URL=http://api:8000
+      - COOKIE_SECURE=false
+      - HOSTNAME=0.0.0.0
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
 volumes:
   msl_pgdata:
   msl_miniodata:  # <-- NOUVEAU VOLUME

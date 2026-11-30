@@ -1,23 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAllowed } from "@/lib/proxy";
 import { API_URL, COOKIE_NAME, sameOrigin } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
 
-// Familles de routes accessibles depuis le navigateur.
-const ALLOWED_ROOTS = new Set(["submissions", "records", "audit", "users", "stats", "organizations"]);
-// "admin" n'est autorisé que pour ces deux sous-chemins ; l'API vérifie en plus le rôle (403).
-const ADMIN_SUBPATHS = new Set(["organizations", "users"]);
-const SEGMENT_RE = /^[A-Za-z0-9_-]+$/;
 const MAX_BODY = 6 * 1024 * 1024; // l'API refuse au-delà de 5 Mo de fichier
 
 function problem(status: number, detail: string) {
   return NextResponse.json({ detail }, { status });
-}
-
-function isAllowed(segments: string[]): boolean {
-  if (segments.length === 0 || !segments.every((s) => SEGMENT_RE.test(s))) return false;
-  if (segments[0] === "admin") return segments.length === 2 && ADMIN_SUBPATHS.has(segments[1]);
-  return ALLOWED_ROOTS.has(segments[0]);
 }
 
 async function handle(req: NextRequest): Promise<NextResponse> {

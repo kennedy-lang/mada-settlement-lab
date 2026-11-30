@@ -21,6 +21,7 @@ export default function NavBar() {
     { href: "/dashboard", label: t("nav.dashboard") },
     { href: "/submissions", label: t("nav.submissions") },
     { href: "/records", label: t("nav.records") },
+    ...(user.role === "auditeur" || user.role === "admin" ? [{ href: "/audit", label: t("nav.audit") }] : []),
     ...(user.role === "admin" ? [{ href: "/admin", label: t("nav.admin") }] : []),
   ];
 

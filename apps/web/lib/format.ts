@@ -12,7 +12,14 @@ export function fmtDate(iso: string | null, lang: Lang): string {
   if (!iso) return "-";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "-";
-  return d.toLocaleString(dateLocale(lang), { dateStyle: "short", timeStyle: "medium" });
+  return d.toLocaleString(dateLocale(lang), {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
 }
 
 /** Met en forme un montant décimal fourni sous forme de chaîne, sans passer par un flottant. */
