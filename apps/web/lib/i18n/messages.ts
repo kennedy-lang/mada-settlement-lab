@@ -53,6 +53,8 @@ const fr = {
   "login.invalid": "E-mail ou mot de passe incorrect",
   "login.disabled": "Compte désactivé",
   "login.unreachable": "Serveur injoignable",
+  "login.locked": "Trop de tentatives. Réessayez dans quelques minutes.",
+  "audit.action.LOGIN_LOCKED": "Connexion verrouillée (trop d'échecs)",
 
   "sub.title": "Dépôts",
   "sub.mine": "Mes dépôts",
@@ -277,6 +279,8 @@ const en: Messages = {
   "login.invalid": "Incorrect email or password",
   "login.disabled": "Account disabled",
   "login.unreachable": "Server unreachable",
+  "login.locked": "Too many attempts. Try again in a few minutes.",
+  "audit.action.LOGIN_LOCKED": "Sign-in locked (too many failures)",
 
   "sub.title": "Submissions",
   "sub.mine": "My submissions",
@@ -499,6 +503,8 @@ const mg: Messages = {
   "login.invalid": "Diso ny mailaka na ny teny miafina",
   "login.disabled": "Nosakanana ny kaonty",
   "login.unreachable": "Tsy azo tratrarina ny mpizara",
+  "login.locked": "Be loatra ny andrana. Andramo indray afaka minitra vitsy.",
+  "audit.action.LOGIN_LOCKED": "Nasakana ny fidirana (diso imbetsaka)",
 
   "sub.title": "Fandefasana",
   "sub.mine": "Ny fandefasako",

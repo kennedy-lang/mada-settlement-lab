@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ detail: "API injoignable" }, { status: 502 });
   }
 
-  if (upstream.status === 401 || upstream.status === 403) {
+  if (upstream.status === 401 || upstream.status === 403 || upstream.status === 429) {
     const err = await upstream.json().catch(() => null);
     return NextResponse.json(
       { detail: typeof err?.detail === "string" ? err.detail : "Connexion refusée" },
