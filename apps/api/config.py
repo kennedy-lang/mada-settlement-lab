@@ -21,6 +21,11 @@ class Settings(BaseSettings):
     # Journal audit : cle HMAC (hors base de donnees)
     AUDIT_HMAC_KEY: str = "dev-only-audit-key-change-me"
 
+    # Limitation des tentatives de connexion
+    LOGIN_MAX_FAILURES: int = 5
+    LOGIN_WINDOW_SECONDS: int = 600
+    LOGIN_LOCK_SECONDS: int = 600
+
         # MinIO
     MINIO_ENDPOINT: str = "minio:9000"
     MINIO_ROOT_USER: str = "minioadmin"

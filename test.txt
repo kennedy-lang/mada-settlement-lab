@@ -1,0 +1,9 @@
+
+# 1. Tester FastAPI depuis son propre conteneur
+docker compose exec api python -c "import urllib.request; r=urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3); print(r.status, r.read().decode())"
+
+# 2. Tester FastAPI depuis Windows
+curl -i --max-time 5 http://127.0.0.1:8001/health
+
+# 3. Examiner les logs de l'API
+docker compose logs --tail=40 api

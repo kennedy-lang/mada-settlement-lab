@@ -8,7 +8,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-msl}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-msl_dev_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
       POSTGRES_DB: ${POSTGRES_DB:-msl}
     # Note : on mappe le port 5433 de Windows vers le 5432 interne pour éviter le conflit
     ports:
@@ -34,13 +34,13 @@ services:
       - "8001:8000"
     environment:
       # ATTENTION : Dans Docker, on utilise le nom du service "db" et le port interne "5432"
-      - DATABASE_URL=postgresql+psycopg://msl:msl_dev_password@db:5432/msl
+      - DATABASE_URL=postgresql+psycopg://${POSTGRES_USER:-msl}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}@db:5432/${POSTGRES_DB:-msl}
       - APP_ENV=dev
-      - JWT_SECRET_KEY=une-cle-secrete-tres-longue-a-changer-en-production-123456
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:?JWT_SECRET_KEY manquant dans .env}
       - MINIO_ENDPOINT=minio:9000
-      - MINIO_ROOT_USER=minioadmin
-      - MINIO_ROOT_PASSWORD=minioadmin
-      - AUDIT_HMAC_KEY=${AUDIT_HMAC_KEY:-dev-only-audit-key-change-me}
+      - MINIO_ROOT_USER=${MINIO_ROOT_USER:?MINIO_ROOT_USER manquant dans .env}
+      - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD manquant dans .env}
+      - AUDIT_HMAC_KEY=${AUDIT_HMAC_KEY:?AUDIT_HMAC_KEY manquant dans .env}
     depends_on:
       db:
         condition: service_healthy
@@ -55,8 +55,8 @@ services:
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER manquant dans .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD manquant dans .env}
     ports:
       - "9000:9000"   # API S3
       - "9001:9001"   # Console Web

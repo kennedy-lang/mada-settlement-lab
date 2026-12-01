@@ -28,7 +28,7 @@ export default function LoginPage() {
       });
       if (!res.ok) {
         setError(
-          res.status === 401 ? t("login.invalid") : res.status === 403 ? t("login.disabled") : t("login.unreachable"),
+          res.status === 401 ? t("login.invalid") : res.status === 403 ? t("login.disabled") : res.status === 429 ? t("login.locked") : t("login.unreachable"),
         );
         return;
       }
