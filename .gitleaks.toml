@@ -1,0 +1,12 @@
+title = "Mada Settlement Lab"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Valeurs factices exactes utilisees uniquement par les tests et la CI (aucune valeur reelle)"
+regexes = [
+  '''ci-test-(jwt|audit)-key-not-a-secret''',
+  '''Password-Test-12345''',
+  '''Mot-De-Passe-Long-1''',
+]

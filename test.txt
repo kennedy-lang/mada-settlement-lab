@@ -1,35 +1,9 @@
-patrick@DESKTOP-GHM316V MINGW64 /d/Site banque/mada-settlement-lab (feature/hardening-integration)
-$ API=http://127.0.0.1:8001
-tok() { curl -s -X POST $API/auth/login -d "username=$1&password=$2" | python -c "import sys,json;print(json.load(sys.stdin)['access_token'])"; }
 
-for i in 1 2 3 4 5 6; do
-  curl -s -o /dev/null -w "tentative $i : %{http_code}\n" -X POST $API/auth/login -d "username=victime@test.local&password=mauvais"
-done
-curl -si -X POST $API/auth/login -d "username=victime@test.local&password=mauvais" | grep -i -E "^HTTP|retry-after"
+# 1. Tester FastAPI depuis son propre conteneur
+docker compose exec api python -c "import urllib.request; r=urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3); print(r.status, r.read().decode())"
 
-AUD=$(tok auditeur@msl.local 'MotDePasse-Aud-12345')
-curl -s "$API/audit/events?limit=8" -H "Authorization: Bearer $AUD" | python -c "import sys,json;[print(e['seq'],e['action'],e['outcome']) for e in json.load(sys.stdin)]"
-python -m apps.api.audit_cli verify
-tentative 1 : 401
-tentative 2 : 401
-tentative 3 : 401
-tentative 4 : 401
-tentative 5 : 401
-tentative 6 : 429
-HTTP/1.1 429 Too Many Requests
-retry-after: 600
-Traceback (most recent call last):
-  File "<string>", line 1, in <module>
-    import sys,json;print(json.load(sys.stdin)['access_token'])
-                          ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
-KeyError: 'access_token'
-Traceback (most recent call last):
-  File "<string>", line 1, in <module>
-    import sys,json;[print(e['seq'],e['action'],e['outcome']) for e in json.load(sys.stdin)]
-                           ~^^^^^^^
-TypeError: string indices must be integers, not 'str'
-[OK] 7 evenements, chaine intacte, duree 0.13 s
-     tete : seq=7 hash=2bb9ce5dbffd991adf2269dfc19f086114bf8d1c100904dad6dd955a7b7b4ce1
-(.venv) 
-patrick@DESKTOP-GHM316V MINGW64 /d/Site banque/mada-settlement-lab (feature/hardening-integration)
-$ 
+# 2. Tester FastAPI depuis Windows
+curl -i --max-time 5 http://127.0.0.1:8001/health
+
+# 3. Examiner les logs de l'API
+docker compose logs --tail=40 api
