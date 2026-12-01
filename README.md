@@ -43,3 +43,11 @@ produisent un événement chaîné par HMAC-SHA256. Vérification : `python -m a
 
 Le jeton JWT est conservé dans un cookie `httpOnly` et l'API n'est appelée que par le serveur
 Next.js (proxy à liste blanche, contrôle de l'origine).
+
+
+## Démarrage
+
+    python scripts/init_env.py        # crée .env avec des secrets aléatoires (jamais versionné)
+    docker compose up --build
+
+Tests d'intégration : voir `tests/integration/conftest.py` (base `*_test` obligatoire, `RUN_INTEGRATION=1`).
