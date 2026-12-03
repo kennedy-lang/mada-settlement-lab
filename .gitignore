@@ -25,3 +25,7 @@ node_modules/
 
 requirements.freeze.bak
 perf_10k_*.csv
+
+receipt*.json
+audit-report*.json
+audit-events*.csv

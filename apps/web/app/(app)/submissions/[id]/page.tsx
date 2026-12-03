@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/components/AppProviders";
 import StatusBadge from "@/components/StatusBadge";
+import ReceiptButton from "@/components/ReceiptButton";
 import StatusTimeline from "@/components/StatusTimeline";
 import { Alert, CopyButton, Loading } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
@@ -61,6 +62,7 @@ export default function SubmissionDetailPage() {
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="break-all text-xl font-semibold">{data.detail.filename}</h1>
               <StatusBadge status={data.detail.status} />
+              <ReceiptButton id={data.detail.id} />
             </div>
             <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
               <div>

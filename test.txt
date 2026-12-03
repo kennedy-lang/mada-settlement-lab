@@ -1,9 +1,84 @@
+cd "/d/Site banque/mada-settlement-lab"
+(echo > /dev/tcp/127.0.0.1/5433) 2>/dev/null && echo "5433 : ouvert" || echo "5433 : ferme ou bloque"
+(echo > /dev/tcp/127.0.0.1/8001) 2>/dev/null && echo "8001 : ouvert" || echo "8001 : ferme ou bloque"
+docker compose port db 5432
+grep -o "@[^/]*/" .env
 
-# 1. Tester FastAPI depuis son propre conteneur
-docker compose exec api python -c "import urllib.request; r=urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3); print(r.status, r.read().decode())"
 
-# 2. Tester FastAPI depuis Windows
-curl -i --max-time 5 http://127.0.0.1:8001/health
 
-# 3. Examiner les logs de l'API
-docker compose logs --tail=40 api
+from sqlalchemy import func, select
+
+from apps.api.db import SessionLocal
+from apps.api.models import Organization, User
+from apps.api.security import hash_password
+
+ORGS = [("BANK-A", "Banque Fictive A"), ("BANK-B", "Banque Fictive B")]
+USERS = [
+    ("admin@msl.local", "Administrateur", "admin", None, "SuperSecret123!"),
+    ("auditeur@msl.local", "Auditeur", "auditeur", None, "MotDePasse-Aud-12345"),
+    ("analyste@msl.local", "Analyste", "analyste", None, "MotDePasse-N-12345"),
+    ("decl.a@msl.local", "Déclarant A", "declarant", "BANK-A", "MotDePasse-A-12345"),
+    ("decl.b@msl.local", "Déclarant B", "declarant", "BANK-B", "MotDePasse-B-12345"),
+]
+
+with SessionLocal() as db:
+    print("utilisateurs avant :", db.scalar(select(func.count()).select_from(User)))
+    ids = {}
+    for code, name in ORGS:
+        org = db.scalar(select(Organization).where(Organization.code == code))
+        if org is None:
+            org = Organization(code=code, name=name)
+            db.add(org)
+            db.commit()
+            db.refresh(org)
+            print("organisation créée :", code)
+        ids[code] = org.id
+    for email, full, role, org_code, pw in USERS:
+        user = db.scalar(select(User).where(User.email == email))
+        if user is None:
+            db.add(User(email=email, full_name=full, role=role, organization_id=ids.get(org_code),
+                        password_hash=hash_password(pw)))
+            print("compte créé :", email)
+        else:
+            user.password_hash = hash_password(pw)
+            user.active = True
+            print("mot de passe remis à zéro :", email)
+        db.commit()
+    print("utilisateurs après :", db.scalar(select(func.count()).select_from(User)))
+
+
+
+
+docker cp _reset_accounts.py msl-api:/tmp/reset_accounts.py
+docker compose exec -e PYTHONPATH=/app api python /tmp/reset_accounts.py
+
+
+docker compose exec api alembic -c alembic.ini upgrade head
+
+
+rm -f _reset_accounts.py
+docker compose exec -u root api rm -f /tmp/reset_accounts.py
+git status --short*
+
+
+docker compose restart db
+sleep 15
+(echo > /dev/tcp/127.0.0.1/5433) 2>/dev/null && echo "5433 : ouvert" || echo "5433 : ferme ou bloque"
+python -m apps.api.audit_cli verify | head -2
+
+
+git add SECURITY.md docs .gitignore README.md
+git commit -m "docs: add security policy, ADR-0004 and document verification instructions"
+git push -u origin feature/receipt-audit-report
+
+gh pr create --base develop --head feature/receipt-audit-report \
+  --title "feat: signed receipt (US-15) and signed audit report with CSV export (US-20)" \
+  --body "Accusé de réception et rapport d'audit signés en HMAC-SHA256 (sous-clés dérivées par usage), vérification en ligne et hors ligne (doc_cli), export CSV protégé contre l'injection de formules, événements RECEIPT_ISSUED et AUDIT_REPORT_EXPORTED, interface (téléchargement, export), tests unitaires, d'intégration et frontend, ADR-0004, SECURITY.md."
+
+gh pr checks --watch
+
+
+
+
+
+Avant de commencer le projet 2 et 3 , je te précise qu' on utilise alors les outils de devops en entreprise , comme face à une projet réel dans une entreprise : linux (ubuntu server , ....), réseaux , gitlab, jenkins , kubernetes , terraform , ansible , prometheus, grafana , AWS ou Azure ou GCP gratuit...... . Alors , je te dis simplement que en entreprise je pense que je n' utilise pas le docker desktop mais je l' installe dans le serveur de l' entreprise . Donc , mon ubuntu server virtualbox en image ISO  prend comme serveur sur ces projets 2 et 3 . Vous êtes expert sur ce domaine DevOps , DevSecOps et cloud , d' où vous connaissez bien ce que je veux ?

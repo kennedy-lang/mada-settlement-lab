@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useI18n } from "@/components/AppProviders";
+import AuditExport from "@/components/AuditExport";
 import AuditVerifier from "@/components/AuditVerifier";
 import { useUser } from "@/components/UserContext";
 import { Alert, CopyButton, Loading, PageHeader } from "@/components/ui";
@@ -24,6 +25,8 @@ const ACTIONS = [
   "SUBMISSION_DUPLICATE",
   "ACCESS_DENIED",
   "AUDIT_VERIFIED",
+  "RECEIPT_ISSUED",
+  "AUDIT_REPORT_EXPORTED",
 ];
 const OUTCOME_STYLE: Record<string, string> = {
   SUCCESS: "bg-ok-bg text-ok",
@@ -90,7 +93,10 @@ export default function AuditPage() {
 
       <section className="card">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
-          <h2 className="text-base font-semibold">{t("audit.events.title")}</h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-base font-semibold">{t("audit.events.title")}</h2>
+            <AuditExport />
+          </div>
           <label className="flex items-center gap-2 text-sm">
             {t("audit.events.filter")}
             <select value={filter} onChange={(e) => setFilter(e.target.value)} className="field w-auto py-1">
