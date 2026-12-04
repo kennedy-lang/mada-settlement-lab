@@ -1,42 +1,22 @@
-cat > scripts/collect_metrics.sh << 'EOF'
-#!/usr/bin/env bash
-# Collecte des mesures reelles (aucune valeur inventee) -> metrics.txt (non versionne)
-set -u
-OUT=metrics.txt; : > "$OUT"
-say(){ echo "$*" | tee -a "$OUT"; }
-say "date : $(date -Iseconds)"
-say "commits : $(git rev-list --count HEAD)"
-say "--- tests Python (unitaires)"
-pytest -q 2>&1 | tail -1 | tee -a "$OUT"
-say "--- tests Python (integration, base msl_test)"
+cd "/d/Site banque/mada-settlement-lab"
+docker compose exec -T db psql -U msl -d postgres -c "CREATE DATABASE msl_test;"
+
+
+
 PW=$(grep -E '^POSTGRES_PASSWORD=' .env | cut -d= -f2- | tr -d '\r')
-( export DATABASE_URL="postgresql+psycopg://msl:${PW}@127.0.0.1:5433/msl_test"
-  RUN_INTEGRATION=1 pytest tests/integration -q 2>&1 | tail -1 ) | tee -a "$OUT"
-say "--- tests web"
-( cd apps/web && npm test 2>&1 | grep -E "^ +Tests " ) | tee -a "$OUT"
-say "--- verification du journal d'audit (3 mesures, base de developpement)"
-for i in 1 2 3; do python -m apps.api.audit_cli verify | head -1 | tee -a "$OUT"; done
-say "--- images Docker"
-docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep -E 'mada-settlement-lab-(api|web)' | tee -a "$OUT"
-EOF
-echo "metrics.txt" >> .gitignore
-bash scripts/collect_metrics.sh
+(
+  export DATABASE_URL="postgresql+psycopg://msl:${PW}@127.0.0.1:5433/msl_test"
+  alembic -c alembic.ini upgrade head 2>&1 | tail -3
+  RUN_INTEGRATION=1 pytest -q 2>&1 | tail -6
+)
 
 
 
 
-
-
-docker compose up -d
-sleep 10
-API=http://127.0.0.1:8001
-tok() { curl -s -X POST $API/auth/login -d "username=$1&password=$2" | python -c "import sys,json;print(json.load(sys.stdin)['access_token'])"; }
-A=$(tok decl.a@msl.local 'MotDePasse-A-12345')
-for s in 31 32 33; do
-  python scripts/gen_perf.py $s
-  ( time curl -s -X POST $API/submissions/ -H "Authorization: Bearer $A" -F "file=@perf_10k_$s.csv" | head -c 170 ) 2>&1 | grep -E "status|real"
-done
-rm -f perf_10k_*.csv
+git add tests
+git commit -m "test: rename integration seed test to avoid pytest module name collision"
+git push origin docs/project1-release
+gh pr checks --watch
 
 
 
