@@ -9,4 +9,5 @@ regexes = [
   '''ci-test-(jwt|audit)-key-not-a-secret''',
   '''Password-Test-12345''',
   '''Mot-De-Passe-Long-1''',
+  '''Mot-De-Passe-Demo-1''',
 ]
