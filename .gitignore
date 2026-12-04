@@ -29,3 +29,5 @@ perf_10k_*.csv
 receipt*.json
 audit-report*.json
 audit-events*.csv
+metrics.txt
+metrics.txt
