@@ -144,6 +144,7 @@ pipeline {
                       -v "$WORKSPACE:/repo:ro" \
                       aquasec/trivy:latest \
                       fs \
+                      --db-repository ghcr.io/aquasecurity/trivy-db:2 \
                       --scanners vuln \
                       --vuln-type os,library \
                       --severity CRITICAL \
@@ -191,6 +192,7 @@ pipeline {
                       -v /var/run/docker.sock:/var/run/docker.sock \
                       aquasec/trivy:latest \
                       image \
+                      --db-repository ghcr.io/aquasecurity/trivy-db:2 \
                       --severity CRITICAL \
                       --ignore-unfixed \
                       --exit-code 1 \
@@ -200,6 +202,7 @@ pipeline {
                       -v /var/run/docker.sock:/var/run/docker.sock \
                       aquasec/trivy:latest \
                       image \
+                      --db-repository ghcr.io/aquasecurity/trivy-db:2 \
                       --severity CRITICAL \
                       --ignore-unfixed \
                       --exit-code 1 \
