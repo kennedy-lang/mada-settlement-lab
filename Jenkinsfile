@@ -83,13 +83,35 @@ pipeline {
                       -e JWT_SECRET_KEY=ci-test-jwt-key-not-a-secret \
                       -e AUDIT_HMAC_KEY=ci-test-audit-key-not-a-secret \
                       -e RUN_INTEGRATION=1 \
+                      -e PIP_DISABLE_PIP_VERSION_CHECK=1 \
+                      -e PIP_DEFAULT_TIMEOUT=180 \
+                      -e PIP_RETRIES=10 \
                       -v "$WORKSPACE:/workspace" \
                       -w /workspace \
                       python:3.11-slim \
                       sh -lc '
-                        python -m venv /tmp/venv &&
-                        /tmp/venv/bin/pip install --no-cache-dir -r requirements.txt &&
-                        /tmp/venv/bin/alembic -c alembic.ini upgrade head &&
+                        set -eu
+
+                        echo "===== PYTHON VERSION ====="
+                        python --version
+
+                        echo "===== PIP VERSION ====="
+                        python -m pip --version
+
+                        echo "===== CREATION ENVIRONNEMENT VIRTUEL ====="
+                        python -m venv /tmp/venv
+
+                        echo "===== INSTALLATION DEPENDANCES ====="
+                        /tmp/venv/bin/pip install \
+                          --no-cache-dir \
+                          --retries 10 \
+                          --timeout 180 \
+                          -r requirements.txt
+
+                        echo "===== MIGRATIONS ALEMBIC ====="
+                        /tmp/venv/bin/alembic -c alembic.ini upgrade head
+
+                        echo "===== TESTS PYTEST ====="
                         /tmp/venv/bin/pytest -v
                       '
                 '''
@@ -112,10 +134,33 @@ pipeline {
                       -w /workspace/apps/web \
                       node:22-alpine \
                       sh -lc '
-                        npm ci --no-audit --no-fund &&
-                        npm run lint &&
-                        npm run typecheck &&
-                        npm run test &&
+                        set -eu
+
+                        echo "===== NODE VERSION ====="
+                        node --version
+
+                        echo "===== NPM VERSION ====="
+                        npm --version
+
+                        echo "===== INSTALLATION DEPENDANCES ====="
+                        npm ci \
+                          --no-audit \
+                          --no-fund \
+                          --fetch-retries=10 \
+                          --fetch-timeout=300000 \
+                          --fetch-retry-mintimeout=20000 \
+                          --fetch-retry-maxtimeout=120000
+
+                        echo "===== LINT ====="
+                        npm run lint
+
+                        echo "===== TYPECHECK ====="
+                        npm run typecheck
+
+                        echo "===== TESTS FRONTEND ====="
+                        npm run test
+
+                        echo "===== BUILD NEXT.JS ====="
                         npm run build
                       '
                 '''
@@ -188,6 +233,8 @@ pipeline {
                 sh '''
                     set -eu
 
+                    echo "===== SCAN API IMAGE ====="
+
                     docker run --rm \
                       -v /var/run/docker.sock:/var/run/docker.sock \
                       aquasec/trivy:latest \
@@ -197,6 +244,8 @@ pipeline {
                       --ignore-unfixed \
                       --exit-code 1 \
                       "$MSL_API_IMAGE"
+
+                    echo "===== SCAN WEB IMAGE ====="
 
                     docker run --rm \
                       -v /var/run/docker.sock:/var/run/docker.sock \
