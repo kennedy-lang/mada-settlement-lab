@@ -4,7 +4,7 @@ pipeline {
     options {
         skipDefaultCheckout(true)
         timestamps()
-        timeout(time: 60, unit: 'MINUTES')
+        timeout(time: 120, unit: 'MINUTES')
     }
 
     environment {
@@ -14,7 +14,6 @@ pipeline {
         MSL_API_IMAGE = "msl-api:${BUILD_NUMBER}"
         MSL_WEB_IMAGE = "msl-web:${BUILD_NUMBER}"
 
-        // Cache persistant pour les analyses Trivy
         TRIVY_CACHE_VOLUME = "msl-trivy-cache"
     }
 
@@ -35,6 +34,7 @@ pipeline {
                     git branch --show-current
 
                     echo "===== VERIFICATION FICHIERS ====="
+
                     test -f requirements.txt
                     test -f alembic.ini
                     test -f apps/web/package.json
@@ -149,11 +149,16 @@ pipeline {
                 sh '''
                     set -eu
 
+                    echo "===== PREPARATION CACHE NPM ====="
+
+                    mkdir -p "$HOME/.cache/msl-npm"
+
                     docker run --rm \
                       --user "$(id -u):$(id -g)" \
                       -e HOME=/tmp \
-                      -e npm_config_cache=/tmp/.npm \
+                      -e npm_config_cache=/npm-cache \
                       -e NODE_OPTIONS=--max-old-space-size=1536 \
+                      -v "$HOME/.cache/msl-npm:/npm-cache" \
                       -v "$WORKSPACE:/workspace" \
                       -w /workspace/apps/web \
                       node:22-alpine \
@@ -166,13 +171,19 @@ pipeline {
                         echo "===== NPM VERSION ====="
                         npm --version
 
+                        echo "===== VERIFICATION LOCKFILE ====="
+
+                        test -f package.json
+                        test -f package-lock.json
+
                         echo "===== INSTALLATION DEPENDANCES ====="
 
                         npm ci \
                           --no-audit \
                           --no-fund \
+                          --prefer-offline \
                           --fetch-retries=10 \
-                          --fetch-timeout=300000 \
+                          --fetch-timeout=900000 \
                           --fetch-retry-mintimeout=20000 \
                           --fetch-retry-maxtimeout=120000
 
@@ -208,7 +219,7 @@ pipeline {
                       --redact \
                       --exit-code 1
 
-                    echo "Aucun secret detecte par Gitleaks."
+                    echo "Analyse Gitleaks terminee."
                 '''
             }
         }
