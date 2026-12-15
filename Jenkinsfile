@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -11,8 +10,12 @@ pipeline {
     environment {
         CI_NETWORK = "msl-ci-${BUILD_NUMBER}"
         PG_CONTAINER = "msl-ci-postgres-${BUILD_NUMBER}"
+
         MSL_API_IMAGE = "msl-api:${BUILD_NUMBER}"
         MSL_WEB_IMAGE = "msl-web:${BUILD_NUMBER}"
+
+        // Cache persistant pour les analyses Trivy
+        TRIVY_CACHE_VOLUME = "msl-trivy-cache"
     }
 
     stages {
@@ -23,11 +26,23 @@ pipeline {
                 checkout scm
 
                 sh '''
+                    set -eu
+
                     echo "===== COMMIT ====="
                     git log -1 --oneline
 
                     echo "===== BRANCHE ====="
                     git branch --show-current
+
+                    echo "===== VERIFICATION FICHIERS ====="
+                    test -f requirements.txt
+                    test -f alembic.ini
+                    test -f apps/web/package.json
+                    test -f apps/web/package-lock.json
+                    test -f infra/docker/api.Dockerfile
+                    test -f infra/docker/web.Dockerfile
+
+                    echo "Fichiers essentiels presents."
                 '''
             }
         }
@@ -39,7 +54,10 @@ pipeline {
                 sh '''
                     set -eu
 
+                    echo "===== CREATION RESEAU CI ====="
                     docker network create "$CI_NETWORK"
+
+                    echo "===== DEMARRAGE POSTGRESQL ====="
 
                     docker run -d \
                       --name "$PG_CONTAINER" \
@@ -54,15 +72,17 @@ pipeline {
                       --health-retries=20 \
                       postgres:16-alpine
 
-                    echo "Attente de PostgreSQL..."
+                    echo "===== ATTENTE POSTGRESQL ====="
 
                     READY=0
+
                     for i in $(seq 1 30); do
                         if docker exec "$PG_CONTAINER" \
                           pg_isready -U msl -d msl_test; then
                             READY=1
                             break
                         fi
+
                         sleep 2
                     done
 
@@ -74,6 +94,8 @@ pipeline {
 
                     echo "PostgreSQL est pret."
 
+                    echo "===== EXECUTION TESTS PYTHON ====="
+
                     docker run --rm \
                       --network "$CI_NETWORK" \
                       --user "$(id -u):$(id -g)" \
@@ -84,7 +106,7 @@ pipeline {
                       -e AUDIT_HMAC_KEY=ci-test-audit-key-not-a-secret \
                       -e RUN_INTEGRATION=1 \
                       -e PIP_DISABLE_PIP_VERSION_CHECK=1 \
-                      -e PIP_DEFAULT_TIMEOUT=180 \
+                      -e PIP_DEFAULT_TIMEOUT=300 \
                       -e PIP_RETRIES=10 \
                       -v "$WORKSPACE:/workspace" \
                       -w /workspace \
@@ -102,10 +124,10 @@ pipeline {
                         python -m venv /tmp/venv
 
                         echo "===== INSTALLATION DEPENDANCES ====="
+
                         /tmp/venv/bin/pip install \
-                          --no-cache-dir \
                           --retries 10 \
-                          --timeout 180 \
+                          --timeout 300 \
                           -r requirements.txt
 
                         echo "===== MIGRATIONS ALEMBIC ====="
@@ -113,6 +135,8 @@ pipeline {
 
                         echo "===== TESTS PYTEST ====="
                         /tmp/venv/bin/pytest -v
+
+                        echo "===== BACKEND TESTS TERMINES ====="
                       '
                 '''
             }
@@ -143,6 +167,7 @@ pipeline {
                         npm --version
 
                         echo "===== INSTALLATION DEPENDANCES ====="
+
                         npm ci \
                           --no-audit \
                           --no-fund \
@@ -162,6 +187,8 @@ pipeline {
 
                         echo "===== BUILD NEXT.JS ====="
                         npm run build
+
+                        echo "===== FRONTEND TESTS TERMINES ====="
                       '
                 '''
             }
@@ -172,10 +199,16 @@ pipeline {
                 echo 'Analyse des secrets avec Gitleaks'
 
                 sh '''
+                    set -eu
+
                     docker run --rm \
                       -v "$WORKSPACE:/repo:ro" \
                       zricethezav/gitleaks:latest \
-                      git /repo --redact --exit-code 1
+                      git /repo \
+                      --redact \
+                      --exit-code 1
+
+                    echo "Aucun secret detecte par Gitleaks."
                 '''
             }
         }
@@ -185,17 +218,24 @@ pipeline {
                 echo 'Analyse des vulnerabilites du projet avec Trivy'
 
                 sh '''
+                    set -eu
+
                     docker run --rm \
                       -v "$WORKSPACE:/repo:ro" \
+                      -v "$TRIVY_CACHE_VOLUME:/root/.cache/trivy" \
                       aquasec/trivy:latest \
                       fs \
+                      --cache-dir /root/.cache/trivy \
                       --db-repository ghcr.io/aquasecurity/trivy-db:2 \
+                      --timeout 10m \
                       --scanners vuln \
                       --vuln-type os,library \
                       --severity CRITICAL \
                       --ignore-unfixed \
                       --exit-code 1 \
                       /repo
+
+                    echo "Analyse filesystem terminee."
                 '''
             }
         }
@@ -222,6 +262,8 @@ pipeline {
                       -f infra/docker/web.Dockerfile \
                       -t "$MSL_WEB_IMAGE" \
                       apps/web
+
+                    echo "===== DOCKER BUILD TERMINE ====="
                 '''
             }
         }
@@ -237,9 +279,12 @@ pipeline {
 
                     docker run --rm \
                       -v /var/run/docker.sock:/var/run/docker.sock \
+                      -v "$TRIVY_CACHE_VOLUME:/root/.cache/trivy" \
                       aquasec/trivy:latest \
                       image \
+                      --cache-dir /root/.cache/trivy \
                       --db-repository ghcr.io/aquasecurity/trivy-db:2 \
+                      --timeout 10m \
                       --severity CRITICAL \
                       --ignore-unfixed \
                       --exit-code 1 \
@@ -249,13 +294,18 @@ pipeline {
 
                     docker run --rm \
                       -v /var/run/docker.sock:/var/run/docker.sock \
+                      -v "$TRIVY_CACHE_VOLUME:/root/.cache/trivy" \
                       aquasec/trivy:latest \
                       image \
+                      --cache-dir /root/.cache/trivy \
                       --db-repository ghcr.io/aquasecurity/trivy-db:2 \
+                      --timeout 10m \
                       --severity CRITICAL \
                       --ignore-unfixed \
                       --exit-code 1 \
                       "$MSL_WEB_IMAGE"
+
+                    echo "===== SCANS IMAGES TERMINES ====="
                 '''
             }
         }
@@ -266,16 +316,21 @@ pipeline {
                     set -eu
 
                     echo "===== API IMAGE ====="
+
                     docker image inspect "$MSL_API_IMAGE" \
                       --format '{{.Id}}'
 
                     echo "===== WEB IMAGE ====="
+
                     docker image inspect "$MSL_WEB_IMAGE" \
                       --format '{{.Id}}'
 
                     echo "===== IMAGES MSL CONSTRUITES ====="
+
                     docker images msl-api
                     docker images msl-web
+
+                    echo "===== VALIDATION TERMINEE ====="
                 '''
 
                 echo 'MSL CI/CD : toutes les etapes sont validees.'
