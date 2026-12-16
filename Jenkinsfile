@@ -185,7 +185,8 @@ pipeline {
                           --fetch-retries=10 \
                           --fetch-timeout=900000 \
                           --fetch-retry-mintimeout=20000 \
-                          --fetch-retry-maxtimeout=120000
+                          --fetch-retry-maxtimeout=120000 \
+                          --maxsockets=2
 
                         echo "===== LINT ====="
                         npm run lint
